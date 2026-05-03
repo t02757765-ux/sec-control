@@ -1,3 +1,5 @@
+# Linux Güvenlik Denetim Aracı
+# Sistemdeki güvenlik açıklarını ve yapılandırma sorunlarını tespit eder
 #!/bin/bash
 ################################################################################
 # LINUX GÜVENLİK DENETİM BETİĞİ - GELİŞMİŞ VERSİYON
@@ -352,3 +354,55 @@ echo ""
 echo -e "${GREEN}═══════════════════════════════════════════${NC}"
 echo -e "${GREEN}   GÜVENLİK DENETİMİ TAMAMLANDI${NC}"
 echo -e "${GREEN}═══════════════════════════════════════════${NC}"
+# 5. SSH Yapılandırması
+echo ""
+echo "=== SSH Güvenliği ==="
+if [ -f /etc/ssh/sshd_config ]; then
+    if grep -q "PermitRootLogin yes" /etc/ssh/sshd_config; then
+        echo -e "${RED}[UYARI]${NC} SSH root girişi aktif"
+    else
+        echo -e "${GREEN}[İYİ]${NC} SSH root girişi kapalı"
+    fi
+    
+    if grep -q "PasswordAuthentication yes" /etc/ssh/sshd_config; then
+        echo -e "${YELLOW}[UYARI]${NC} SSH şifre kimlik doğrulaması aktif"
+    else
+        echo -e "${GREEN}[İYİ]${NC} SSH şifre kimlik doğrulaması kapalı"
+    fi
+else
+    echo -e "${YELLOW}[BİLGİ]${NC} SSH sunucusu yüklü değil"
+fi
+# 6. Firewall Durumu
+echo ""
+echo "=== Firewall Durumu ==="
+if command -v ufw &> /dev/null; then
+    if ufw status | grep -q "Status: active"; then
+        echo -e "${GREEN}[İYİ]${NC} UFW firewall aktif"
+    else
+        echo -e "${RED}[UYARI]${NC} UFW firewall pasif"
+    fi
+elif command -v firewall-cmd &> /dev/null; then
+    if firewall-cmd --state | grep -q "running"; then
+        echo -e "${GREEN}[İYİ]${NC} Firewalld aktif"
+    else
+        echo -e "${RED}[UYARI]${NC} Firewalld pasif"
+    fi
+else
+    echo -e "${YELLOW}[BİLGİ]${NC} Firewall aracı bulunamadı"
+fi
+# 7. Fail2Ban
+echo ""
+echo "=== Fail2Ban Durumu ==="
+if command -v fail2ban-client &> /dev/null; then
+    if fail2ban-client status | grep -q "Server"; then
+        echo -e "${GREEN}[İYİ]${NC} Fail2Ban çalışıyor"
+    else
+        echo -e "${RED}[UYARI]${NC} Fail2Ban çalışmıyor"
+    fi
+else
+    echo -e "${YELLOW}[BİLGİ]${NC} Fail2Ban yüklü değil"
+fi
+echo ""
+echo "=========================================="
+echo "Denetim Tamamlandı"
+echo "=========================================="
